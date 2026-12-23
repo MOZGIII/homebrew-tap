@@ -31,6 +31,12 @@ It is started by hand, from the Actions page, or by a release of what the formul
 which asks for it with a dispatch. It reads nothing but what anyone can read of the release, and
 writes with this repository's own token.
 
+A release asks with a token that [Octo STS](https://github.com/octo-sts/app) gives its workflow
+for the run, in exchange for the workflow's own identity: no token or key is kept in the
+project's repository. Who may ask, and for what, is said here, in
+[`.github/chainguard/`](.github/chainguard), a file to a project: the project's release
+workflow, for a version's tag, may start workflows in this repository and do nothing else.
+
 [`bump-formula`](.github/scripts/bump-formula) is what writes a release into a formula, and
 runs by itself:
 
