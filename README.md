@@ -21,14 +21,15 @@ A formula here installs the binaries of a release, each with the checksum the re
 it. The formula is written by hand but for its version and its checksums, which a workflow
 writes in for a release:
 
-- [`update git-reflector`](.github/workflows/update-git-reflector.yml) takes a release's tag,
-  or the latest release if it is given none, downloads the `.sha256` files the release has
+- [`update formula`](.github/workflows/update-formula.yml) takes a formula's name and a
+  release's tag, or the latest release if it is given none. The releases are those of the
+  repository the formula has as its homepage. It downloads the `.sha256` files the release has
   beside its archives, writes the version and each archive's checksum into the formula, and
   commits it.
 
-It is started by hand, from the Actions page, or by a release of git-reflector, which asks for
-it with a dispatch. It reads nothing but what anyone can read of the release, and writes with
-this repository's own token.
+It is started by hand, from the Actions page, or by a release of what the formula installs,
+which asks for it with a dispatch. It reads nothing but what anyone can read of the release, and
+writes with this repository's own token.
 
 [`bump-formula`](.github/scripts/bump-formula) is what writes a release into a formula, and
 runs by itself:
@@ -36,3 +37,10 @@ runs by itself:
 ```bash
 .github/scripts/bump-formula Formula/git-reflector.rb v1.2.3 <a directory with the .sha256 files>
 ```
+
+## Adding a formula
+
+A project that releases archives of its binaries, each with a `.sha256` beside it, gets a file
+in `Formula/` and a row above. The formula has the project's repository as its `homepage`, a
+`version`, and for each archive a `url` that names it with a `sha256` after it; the workflow
+finds the rest.

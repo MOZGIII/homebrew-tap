@@ -1,5 +1,5 @@
-# The version and the checksums are written by `.github/workflows/update-git-reflector.yml`, for
-# a release of git-reflector; the rest is written by hand.
+# The version and the checksums are written by `.github/workflows/update-formula.yml`, for a
+# release of git-reflector; the rest is written by hand.
 class GitReflector < Formula
   desc "Git proxy for git over SSH that lets through only what you allow"
   homepage "https://github.com/MOZGIII/git-reflector"

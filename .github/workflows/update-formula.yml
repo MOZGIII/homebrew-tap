@@ -1,27 +1,28 @@
-# Writes a release of git-reflector into its formula, and commits that: the release's version,
+# Writes a release into the formula that installs it, and commits that: the release's version,
 # and the checksums the release has for its archives. It is started by hand, or by a release of
-# git-reflector, which asks for it with a dispatch; it takes nothing but what anyone can read.
+# what the formula installs, which asks for it with a dispatch; it takes nothing but what anyone
+# can read. The releases are those of the repository the formula has as its homepage.
 
-name: update git-reflector
+name: update formula
 
 on:
   workflow_dispatch:
     inputs:
+      formula:
+        description: "The formula's name, such as git-reflector"
+        required: true
+        type: string
       tag:
         description: "The release's tag, such as v1.2.3; the latest release if empty"
         required: false
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ inputs.formula }}
 
 defaults:
   run:
     shell: bash
-
-env:
-  SOURCE_REPOSITORY: MOZGIII/git-reflector
-  FORMULA: Formula/git-reflector.rb
 
 jobs:
   update:
@@ -34,6 +35,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         timeout-minutes: 5
+
+      # A formula's name is a file's name here, and nothing else.
+      - name: Find the formula and its releases
+        env:
+          NAME: ${{ inputs.formula }}
+        run: |
+          if [[ ! "$NAME" =~ ^[a-z0-9][a-z0-9@+_.-]*$ ]]; then
+            echo "$NAME is no name of a formula" >&2
+            exit 1
+          fi
+          FORMULA="Formula/$NAME.rb"
+          if [[ ! -f "$FORMULA" ]]; then
+            echo "there is no $FORMULA" >&2
+            exit 1
+          fi
+          SOURCE_REPOSITORY="$(sed -n 's|^  homepage "https://github.com/\([^/"]*/[^/"]*\)"$|\1|p' "$FORMULA")"
+          if [[ -z "$SOURCE_REPOSITORY" ]]; then
+            echo "$FORMULA has no repository on GitHub as its homepage" >&2
+            exit 1
+          fi
+          printf "NAME=%s\nFORMULA=%s\nSOURCE_REPOSITORY=%s\n" "$NAME" "$FORMULA" "$SOURCE_REPOSITORY" >>"$GITHUB_ENV"
 
       - name: Find the release
         env:
@@ -64,5 +86,5 @@ jobs:
             echo "the formula has this release already"
             exit 0
           fi
-          git commit --message "git-reflector ${TAG#v}"
+          git commit --message "$NAME ${TAG#v}"
           git push
