@@ -4,26 +4,26 @@ class GitReflector < Formula
   desc "Git proxy for git over SSH that lets through only what you allow"
   homepage "https://github.com/MOZGIII/git-reflector"
   license "GPL-3.0-only"
-  version "0.0.0"
+  version "0.1.0"
 
   on_macos do
     depends_on arch: :arm64
 
     on_arm do
       url "https://github.com/MOZGIII/git-reflector/releases/download/v#{version}/git-reflector-aarch64-apple-darwin.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "43116ff58115654adfda6623483c0826f25eeac3f67f4bca3b0cb9d0a29e1fe4"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/MOZGIII/git-reflector/releases/download/v#{version}/git-reflector-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "029fa650af64e783c4440e86e68dccfde450ebf2a8d67917a18356a3df0e03fb"
     end
 
     on_intel do
       url "https://github.com/MOZGIII/git-reflector/releases/download/v#{version}/git-reflector-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+      sha256 "63882df7df535085e630bf419b4aa5f1f018bda45662c8e1328f920ebec8dcd5"
     end
   end
 
