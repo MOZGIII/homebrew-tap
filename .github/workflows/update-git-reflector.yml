@@ -1,0 +1,68 @@
+# Writes a release of git-reflector into its formula, and commits that: the release's version,
+# and the checksums the release has for its archives. It is started by hand, or by a release of
+# git-reflector, which asks for it with a dispatch; it takes nothing but what anyone can read.
+
+name: update git-reflector
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, such as v1.2.3; the latest release if empty"
+        required: false
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SOURCE_REPOSITORY: MOZGIII/git-reflector
+  FORMULA: Formula/git-reflector.rb
+
+jobs:
+  update:
+    name: Write the release into the formula
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 5
+
+      - name: Find the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -z "$TAG" ]]; then
+            TAG="$(gh release view --repo "$SOURCE_REPOSITORY" --json tagName --jq .tagName)"
+          fi
+          printf "TAG=%s\n" "$TAG" >>"$GITHUB_ENV"
+
+      - name: Download the release's checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$SOURCE_REPOSITORY" \
+            --pattern '*.sha256' --dir "$RUNNER_TEMP/checksums"
+
+      - name: Write the release into the formula
+        run: .github/scripts/bump-formula "$FORMULA" "$TAG" "$RUNNER_TEMP/checksums"
+
+      - name: Commit the formula
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FORMULA"
+          if git diff --cached --quiet; then
+            echo "the formula has this release already"
+            exit 0
+          fi
+          git commit --message "git-reflector ${TAG#v}"
+          git push

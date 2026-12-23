@@ -1,0 +1,63 @@
+#!/bin/bash
+# Writes a release into a formula: its version, and for each archive the formula names the
+# checksum the release has for it. The rest of the formula stays as it is.
+#
+#   usage: bump-formula <the formula's file> <the release's tag, such as v1.2.3> <a directory
+#          with the release's `.sha256` files, each named as its archive with `.sha256` after>
+#
+# A formula names an archive in a `url`, and has that archive's `sha256` on a line after it.
+set -euo pipefail
+
+FORMULA="${1?the formula}"
+TAG="${2?the tag of the release}"
+CHECKSUMS_DIR="${3?the directory with the checksums of the release}"
+
+VERSION="${TAG#v}"
+BUMPED="$(mktemp)"
+trap 'rm -f "$BUMPED"' EXIT
+
+awk -v version="$VERSION" -v dir="$CHECKSUMS_DIR" '
+  /^  version "/ {
+    print "  version \"" version "\""
+    versions++
+    next
+  }
+  match($0, /[A-Za-z0-9_.-]+\.tar\.gz"/) {
+    archive = substr($0, RSTART, RLENGTH - 1)
+  }
+  /^ *sha256 "/ {
+    if (archive == "") {
+      print "a sha256 with no archive named before it, at line " NR > "/dev/stderr"
+      failed = 1
+      exit 1
+    }
+    file = dir "/" archive ".sha256"
+    if ((getline line < file) <= 0) {
+      print "the release has no checksum for " archive ": " file " is not there" > "/dev/stderr"
+      failed = 1
+      exit 1
+    }
+    close(file)
+    split(line, parts, " ")
+    if (parts[1] !~ /^[0-9a-f]{64}$/) {
+      print file " holds no SHA-256" > "/dev/stderr"
+      failed = 1
+      exit 1
+    }
+    sub(/sha256 ".*"/, "sha256 \"" parts[1] "\"")
+    archive = ""
+    checksums++
+  }
+  { print }
+  END {
+    if (failed) {
+      exit 1
+    }
+    if (versions != 1 || checksums < 1) {
+      print "the formula has " versions + 0 " version lines and " checksums + 0 " checksums" > "/dev/stderr"
+      exit 1
+    }
+  }
+' "$FORMULA" >"$BUMPED"
+
+cat "$BUMPED" >"$FORMULA"
