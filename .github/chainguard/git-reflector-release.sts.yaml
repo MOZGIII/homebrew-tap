@@ -1,9 +1,10 @@
 # Who may ask Octo STS for a token to this repository under the name `git-reflector-release`,
 # and what the token may do: the release workflow of git-reflector, as it runs for a version's
 # tag, may start workflows here, and nothing else. A pattern is matched against the whole of
-# what it is for.
+# what it is for. GitHub names the owner and the repository with their numbers after them,
+# which stay the same when either is renamed and are no other's when a name is taken again.
 issuer: https://token.actions.githubusercontent.com
-subject_pattern: 'repo:MOZGIII/git-reflector:ref:refs/tags/v[0-9]+\.[0-9]+\.[0-9]+.*'
+subject_pattern: 'repo:MOZGIII@265507/git-reflector@1499663655:ref:refs/tags/v[0-9]+\.[0-9]+\.[0-9]+.*'
 claim_pattern:
   job_workflow_ref: 'MOZGIII/git-reflector/\.github/workflows/release\.yml@refs/tags/v.*'
 permissions:
