@@ -3,6 +3,7 @@
 class GitReflector < Formula
   desc "Git proxy for git over SSH that lets through only what you allow"
   homepage "https://github.com/MOZGIII/git-reflector"
+  license "GPL-3.0-only"
   version "0.0.0"
 
   on_macos do
