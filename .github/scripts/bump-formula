@@ -1,14 +1,17 @@
 #!/bin/bash
-# Writes a release into a formula: its version, and for each archive the formula names the
-# checksum the release has for it. The rest of the formula stays as it is.
+# Writes a release into a formula or a cask: its version, and for each archive it names the
+# checksum the release has for it. The rest of the file stays as it is.
 #
-#   usage: bump-formula <the formula's file> <the release's tag, such as v1.2.3> <a directory
-#          with the release's `.sha256` files, each named as its archive with `.sha256` after>
+#   usage: bump-formula <the formula's or the cask's file> <the release's tag, such as v1.2.3>
+#          <a directory with the release's `.sha256` files, each named as its archive with
+#          `.sha256` after>
 #
-# A formula names an archive in a `url`, and has that archive's `sha256` on a line after it.
+# An archive is named in a `url`, as a `.tar.gz` or a `.zip`, and where its name has the version
+# in it, that is written `#{version}`. Its `sha256` is on a line of its own: after the `url`,
+# as a formula has it, or before it, as a cask does.
 set -euo pipefail
 
-FORMULA="${1?the formula}"
+FORMULA="${1?the formula or the cask}"
 TAG="${2?the tag of the release}"
 CHECKSUMS_DIR="${3?the directory with the checksums of the release}"
 
@@ -17,45 +20,70 @@ BUMPED="$(mktemp)"
 trap 'rm -f "$BUMPED"' EXIT
 
 awk -v version="$VERSION" -v dir="$CHECKSUMS_DIR" '
-  /^  version "/ {
-    print "  version \"" version "\""
-    versions++
-    next
+  function fail(message) {
+    print message > "/dev/stderr"
+    failed = 1
+    exit 1
   }
-  match($0, /[A-Za-z0-9_.-]+\.tar\.gz"/) {
-    archive = substr($0, RSTART, RLENGTH - 1)
-  }
-  /^ *sha256 "/ {
-    if (archive == "") {
-      print "a sha256 with no archive named before it, at line " NR > "/dev/stderr"
-      failed = 1
-      exit 1
-    }
-    file = dir "/" archive ".sha256"
-    if ((getline line < file) <= 0) {
-      print "the release has no checksum for " archive ": " file " is not there" > "/dev/stderr"
-      failed = 1
-      exit 1
-    }
-    close(file)
-    split(line, parts, " ")
-    if (parts[1] !~ /^[0-9a-f]{64}$/) {
-      print file " holds no SHA-256" > "/dev/stderr"
-      failed = 1
-      exit 1
-    }
-    sub(/sha256 ".*"/, "sha256 \"" parts[1] "\"")
-    archive = ""
-    checksums++
-  }
-  { print }
+  { lines[NR] = $0 }
   END {
     if (failed) {
       exit 1
     }
+    for (i = 1; i <= NR; i++) {
+      if (lines[i] ~ /^  version "/) {
+        lines[i] = "  version \"" version "\""
+        versions++
+      }
+      if (match(lines[i], /[A-Za-z0-9_.#{}-]+\.(tar\.gz|zip)"/)) {
+        name = substr(lines[i], RSTART, RLENGTH - 1)
+        while ((at = index(name, "#{version}")) > 0) {
+          name = substr(name, 1, at - 1) version substr(name, at + 10)
+        }
+        archives[i] = name
+      }
+      if (lines[i] ~ /^ *sha256 "/) {
+        sums[++checksums] = i
+      }
+    }
+    # A checksum is of the archive named since the checksum before it, or else of the one
+    # named before the checksum after it.
+    for (k = 1; k <= checksums; k++) {
+      i = sums[k]
+      before = k > 1 ? sums[k - 1] : 0
+      after = k < checksums ? sums[k + 1] : NR + 1
+      archive = ""
+      for (j = i - 1; j > before && archive == ""; j--) {
+        if ((j in archives) && !(j in taken)) {
+          archive = archives[j]
+          taken[j] = 1
+        }
+      }
+      for (j = i + 1; j < after && archive == ""; j++) {
+        if ((j in archives) && !(j in taken)) {
+          archive = archives[j]
+          taken[j] = 1
+        }
+      }
+      if (archive == "") {
+        fail("a sha256 with no archive named by it, at line " i)
+      }
+      file = dir "/" archive ".sha256"
+      if ((getline line < file) <= 0) {
+        fail("the release has no checksum for " archive ": " file " is not there")
+      }
+      close(file)
+      split(line, parts, " ")
+      if (parts[1] !~ /^[0-9a-f]+$/ || length(parts[1]) != 64) {
+        fail(file " holds no SHA-256")
+      }
+      sub(/sha256 ".*"/, "sha256 \"" parts[1] "\"", lines[i])
+    }
     if (versions != 1 || checksums < 1) {
-      print "the formula has " versions + 0 " version lines and " checksums + 0 " checksums" > "/dev/stderr"
-      exit 1
+      fail("the file has " versions + 0 " version lines and " checksums + 0 " checksums")
+    }
+    for (i = 1; i <= NR; i++) {
+      print lines[i]
     }
   }
 ' "$FORMULA" >"$BUMPED"
