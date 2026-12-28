@@ -1,8 +1,8 @@
 # The version and the checksum are written by `.github/workflows/update-formula.yml`, for a
 # release of the app; the rest is written by hand.
 cask "git-reflector-swift-ui" do
-  version "0.1.0"
-  sha256 "2aae0f4ed24b9593cccd691dbb9c1f063b8583042fdd76740764f227cf3a5c51"
+  version "0.2.0"
+  sha256 "2ae00143f3087269160e239844bb9960829b3a9c8a4fe777da29361c0629da01"
 
   url "https://github.com/MOZGIII/git-reflector-swift-ui/releases/download/v#{version}/Git-Reflector-#{version}-macos-arm64.zip"
   name "Git Reflector"
