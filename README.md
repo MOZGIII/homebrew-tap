@@ -19,6 +19,7 @@ brew install --cask MOZGIII/tap/<cask>
 | Formula | |
 |---|---|
 | [`git-reflector`](Formula/git-reflector.rb) | [git-reflector](https://github.com/MOZGIII/git-reflector), a git proxy for git over SSH that lets through only what you allow. For macOS on Apple silicon and for Linux. |
+| [`github-reflector`](Formula/github-reflector.rb) | [github-reflector](https://github.com/MOZGIII/github-reflector), a gateway for the `gh` CLI that lets through only what you allow. For macOS on Apple silicon and for Linux. |
 
 ## Casks
 
